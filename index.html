@@ -107,7 +107,7 @@ function look(v){
  v.append(el('label',{},label,pic),btn('Remove '+label.toLowerCase(),()=>{S[key]='';if(key==='head'){cloud='';keepHead('')}up()}))}
  v.append(field('App name',S.name,val=>{S.name=val||'My workout';up()}),
  field('Accent color',S.acc,val=>{S.acc=val;up()},'color'),
- pick('Theme','theme',[['auto','Match phone'],['light','Pale blue'],['dark','Dark']]),
+ pick('Theme','theme',[['auto','Match phone'],['light','Blue'],['dark','Dark']]),
  pick('Font','font',[['Barlow','Sporty'],['Georgia','Classic'],['ui-rounded','Rounded (some phones)'],['monospace','Typewriter']]),
  pick('Text size','zoom',[['0.9','Small'],['1','Normal'],['1.15','Large']]),
  pick('Corners','r',[['0px','Square'],['10px','Soft'],['22px','Round']]),
@@ -200,6 +200,17 @@ q('con').onclick=async()=>{const id=q('cid').value.trim();if(!id)return;set('cid
 const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:uri,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c,state:st})};
 (async()=>{const u=new URLSearchParams(location.search);if(u.get('code')&&u.get('state')===get('st')){try{await token({grant_type:'authorization_code',code:u.get('code'),redirect_uri:uri,code_verifier:get('ver')})}catch(e){q('song').textContent=e.message}history.replaceState(null,'',uri)}show();setInterval(show,5000)})();
 })();
+</script>
+<style>
+#sp{background:#121212!important;color:#fff;border:0!important;border-radius:16px!important}
+#sp button{background:#1db954;border-color:#1db954;color:#000;font-weight:600}
+#sp #prev,#sp #next{background:#2a2a2a;border-color:#2a2a2a;color:#fff}
+#sp img{width:5rem!important;height:5rem!important;border-radius:6px}
+#song{flex:1;min-width:0;font-weight:600}
+</style>
+<script>
+(()=>{const b=btn('',()=>{S.theme=S.theme==='dark'?'light':'dark';up();label()});
+const label=()=>b.textContent=S.theme==='dark'?'Blue mode':'Dark mode';label();document.getElementById('rest').after(b)})();
 </script>
 </body>
 </html>
