@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My workout</title>
+<meta name="claude:search" content="A home workout tracker with no-equipment training days, set checklists, a cheap Bangladeshi food guide and a progress log. Colors, font, text size, corners, app name and exercises can all be customized.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e8eff3;--card:#f6f9fa;--ink:#141b26;--line:#b9c8d2;--acc:#c2412d;--r:10px;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1722;--card:#1a2533;--ink:#e8eff3;--line:#34465a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1722;--card:#1a2533;--ink:#e8eff3;--line:#34465a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font,Barlow),system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem;zoom:var(--zoom,1)}
+h1{font:700 2.4rem/1 "Barlow Condensed",sans-serif;margin:.5rem 0;border-bottom:6px double var(--acc);padding-bottom:.5rem;overflow-wrap:anywhere}
+nav,.row{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.5rem .7rem;max-width:100%}
+button.on{background:var(--acc);border-color:var(--acc);color:#101828}
+.item{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);box-shadow:0 6px 20px #7a2e1a1a;border-left:5px solid var(--acc);border-radius:var(--r);padding:.7rem;margin:.5rem 0}
+.item b{display:block}
+.sets button{width:2.8rem}
+label{display:block;margin:.8rem 0}
+input[type=text],input[type=number]{width:100%}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:var(--photo,none) center/cover;opacity:.6}
+:root{--art:linear-gradient(160deg,#dbe7ee,#6d8ea6 55%,#14202e)}
+main{padding:0 0 1rem}
+main>:not(header,#quote){margin-left:1rem;margin-right:1rem}
+header{height:19rem;background:linear-gradient(transparent 35%,#1a0c08cc),var(--head,var(--art)) center var(--pos,15%)/cover;display:flex;align-items:flex-end;padding:1rem}
+h1{font:italic 500 3.4rem/1 "Playfair Display",Georgia,serif;color:#fffaf0;border:0;margin:0}
+#quote{margin:0 0 1rem;background:var(--acc);color:#101828;padding:.9rem 1rem;font:500 1rem/1.4 "Playfair Display",Georgia,serif}
+.item{border-left:0;border-top:1px solid var(--acc)}
+.item b,#view>b{display:block;font:500 1.35rem "Playfair Display",Georgia,serif;color:var(--ink)}
+button{border-radius:99px}
+#view{padding:.6rem;background:color-mix(in srgb,var(--bg) 72%,transparent)}
+html,body{overflow-x:hidden;overscroll-behavior:none;max-width:100%;touch-action:pan-y pinch-zoom}
+main{overflow-x:clip;padding-bottom:5rem!important}
+input[type=file],audio{max-width:100%}
+#player{width:calc(100% - 2rem)!important}
+#ask{width:3.6rem;height:3.6rem;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 6px 20px #0005;position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));background:var(--acc);color:#101828;font-weight:600;z-index:5}
+#chat{position:fixed;inset:env(safe-area-inset-top,0px) 0 0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
+#chat:not(.max){inset:auto .75rem calc(.75rem + env(safe-area-inset-bottom,0px)) auto;width:min(19rem,calc(100% - 1.5rem));height:min(24rem,65%);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0006;padding:.7rem;font-size:.9rem}
+#chat[hidden]{display:none}
+#msgs{flex:1;overflow-y:auto;white-space:pre-wrap}
+#msgs p{background:var(--card);border-radius:12px;padding:.7rem}
+#q{flex:1;min-width:0}
+#chat{--bg:#f5f1e8;--card:#fffdf8;--ink:#2b2a27;--line:#ddd5c4;--acc:#c15f3c;color:var(--ink);color-scheme:light}
+#chat button,#ask{background:#c15f3c;border-color:#c15f3c;color:#fff}
+#chat #msgs p{border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main><header><h1 id="title"></h1></header><p id="quote" style="font-style:italic"></p><p id="streak" style="font-weight:600"></p><nav id="nav"></nav><div class="row"><button type="button" id="rest">Start 75 s rest</button></div><div id="view"></div></main>
+<button type="button" id="ask" aria-label="Ask Claude"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" stroke-width="2.6"/></svg></button>
+<div id="chat" hidden><div class="row"><b style="flex:1">Claude coach</b><button type="button" id="big">Maximize</button><button type="button" id="shut">Close</button></div><div id="msgs"><p>Ask me about your training or food. I can’t change the app from here.</p></div><div class="row"><input id="q" type="text" placeholder="Type a question" aria-label="Your question"><button type="button" id="send">Send</button></div></div>
+<script>
+const P={'Strength A':[['Push-up','3 × 6–20','Straight body'],['Split squat','3 × 8–15 each','Knee stays in line'],['Backpack row','3 × 10–20','Flat back'],['One-leg glute bridge','3 × 8–15 each','Push through heel'],['Plank','3 × 20–45 sec','Keep breathing']],
+'Strength B':[['Pike push-up','3 × 5–12','Hips high'],['Reverse lunge','3 × 8–15 each','Front foot flat'],['Backpack Romanian deadlift','3 × 10–20','Push hips back'],['Prone Y-T raise','2 × 8–12','Lift slowly'],['Side plank','2 × 15–40 sec','Straight line'],['Calf raise','3 × 12–20','Pause at top']],
+'Mobility':[['Hip flexor stretch','2 × 30–45 sec','Gentle'],['Hamstring stretch','2 × 30–45 sec','Gentle'],['Calf and chest stretch','2 × 30–45 sec','Gentle']]};
+const KEY='workout-app';
+let S={name:'My workout',acc:'#c2412d',theme:'auto',font:'Barlow',zoom:'1',r:'10px',plan:P,done:{},log:[]},tab='Workout',day='Strength A',edit=false,saved=true;
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+delete S.plan['Run and sprint'];
+if(!S.mag){S.mag=1;S.acc='#752b1f';S.theme='light';S.r='0px'}
+if(!S.blue){S.blue=1;S.acc='#6b4330';S.theme='light'}
+if(!S.lb){S.lb=1;S.acc='#93b6ee'}
+if(!S.p2){S.p2=1;S.pos=30}
+if(S.font==='Comic Neue')S.font='Barlow';
+if(!S.warm){S.warm=1;S.theme='light'}
+let pref=null,timer,syncFail=false;
+const push=()=>{clearTimeout(timer);if(pref)pref.set({data:JSON.stringify({done:S.done,log:S.log})}).then(()=>{syncFail=false}).catch(()=>{syncFail=true;draw()})};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saved=false}clearTimeout(timer);timer=setTimeout(push,500)};
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const btn=(text,fn,on)=>el('button',{type:'button',textContent:text,onclick:fn,className:on?'on':''});
+const today=()=>new Date().toLocaleDateString('en-CA');
+const up=()=>{save();draw()};
+function field(text,value,fn,type='text'){const i=el('input',{type,value,onchange:()=>fn(i.value)});return el('label',{},text,i)}
+function pick(text,key,opts){const s=el('select',{onchange:()=>{S[key]=s.value;up()}},...opts.map(([v,t])=>new Option(t,v)));s.value=S[key];return el('label',{},text+' ',s)}
+function workout(v){
+ v.append(el('div',{className:'row'},...Object.keys(S.plan).map(d=>btn(d,()=>{day=d;draw()},d===day))));
+ if(!edit){let all=0,got=0;S.plan[day].forEach(x=>{const n=Math.min(parseInt(x[1])||1,10);all+=n;got+=Math.min(S.done[today()+day+x[0]]||0,n)});
+  v.append(el('progress',{max:all||1,value:got,style:'width:100%;height:1.2rem;accent-color:var(--acc)'}),el('p',{textContent:all&&got===all?'Session complete. Well done.':got+' of '+all+' sets done today'}))}
+ S.plan[day].forEach((x,i)=>{
+  const c=el('div',{className:'item'});
+  if(edit){['Exercise','Sets × reps','Tip'].forEach((t,j)=>c.append(field(t,x[j],val=>{x[j]=val;save()})));c.append(btn('Remove',()=>{S.plan[day].splice(i,1);up()}))}
+  else{const k=today()+day+x[0],n=parseInt(x[1])||1,sets=el('div',{className:'row sets'});
+   for(let s=1;s<=Math.min(n,10);s++)sets.append(btn(s,()=>{const more=!(S.done[k]>=s);S.done[k]=S.done[k]===s?s-1:s;if(more)startRest();up()},S.done[k]>=s));
+   c.append(el('b',{textContent:x[0]}),x[1]+'. '+x[2],sets)}
+  v.append(c)});
+ if(edit)v.append(btn('Add exercise',()=>{S.plan[day].push(['New exercise','3 × 10','']);up()}));
+ v.append(el('div',{className:'row'},btn(edit?'Finish editing':'Edit exercises',()=>{edit=!edit;draw()})));
+}
+function progress(v){
+ const e={date:today()},names=['Push-ups','Plank seconds','Waist cm','Weight kg'];
+ names.forEach(n=>v.append(field(n,'',val=>e[n]=val,'number')));
+ v.append(btn('Save entry',()=>{if(Object.keys(e).length>1){S.log.unshift(e);up()}},true));
+ if(!S.log.length)v.append(el('p',{textContent:'No entries yet. Add your week 1 test.'}));
+ S.log.forEach((r,i)=>v.append(el('div',{className:'item'},el('b',{textContent:r.date}),names.filter(n=>r[n]).map(n=>n+': '+r[n]).join(', '),el('div',{className:'row'},btn('Delete',()=>{S.log.splice(i,1);up()})))));
+}
+function look(v){
+ const pos=el('input',{type:'range',min:0,max:100,value:S.pos??15,style:'width:100%',oninput:()=>{S.pos=+pos.value;setHead();save()}});
+ v.append(el('label',{},'Header picture position (left shows the top, right shows the bottom)',pos));
+ if(headNote)v.append(el('p',{textContent:headNote}));
+ for(const[key,label]of[['head','Header picture'],['photo','Background picture'],['icon','Ask button picture']]){const pic=el('input',{type:'file',accept:'image/*',onchange:()=>photo(pic.files[0],key)});
+ v.append(el('label',{},label,pic),btn('Remove '+label.toLowerCase(),()=>{S[key]='';if(key==='head'){cloud='';keepHead('')}up()}))}
+ v.append(field('App name',S.name,val=>{S.name=val||'My workout';up()}),
+ field('Accent color',S.acc,val=>{S.acc=val;up()},'color'),
+ pick('Theme','theme',[['auto','Match phone'],['light','Pale blue'],['dark','Dark']]),
+ pick('Font','font',[['Barlow','Sporty'],['Georgia','Classic'],['ui-rounded','Rounded (some phones)'],['monospace','Typewriter']]),
+ pick('Text size','zoom',[['0.9','Small'],['1','Normal'],['1.15','Large']]),
+ pick('Corners','r',[['0px','Square'],['10px','Soft'],['22px','Round']]),
+ el('p',{textContent:'Your changes are saved in this browser on this device.'}));
+}
+function food(v){
+ const card=(t,x)=>v.append(el('div',{className:'item'},el('b',{textContent:t}),x));
+ v.append(el('b',{textContent:'Today’s habits'}));
+ ['Protein at every meal','Vegetables or fruit','Enough water','Water instead of soft drinks'].forEach((h,i)=>{const k=today()+'habit'+i;v.append(el('div',{className:'row'},btn((S.done[k]?'✓ ':'')+h,()=>{S.done[k]=S.done[k]?0:1;up()},!!S.done[k])))});
+ card('Daily goal','About 115–135 g protein. Don’t skip meals. For a small deficit, eat about one cup less rice a day than you do now.');
+ card('Breakfast','3 eggs, 2–3 roti, a banana or seasonal fruit.');
+ card('Lunch','Rice, 1 cup thick dal, small fish, plenty of shak and vegetables.');
+ card('Snack','1 cup boiled chola and a glass of milk or doi.');
+ card('Dinner','Rice or roti, soy chunk curry (50 g dry), vegetables.');
+ card('Cheap swaps (rough protein)','2 eggs 12 g. 50 g dry soy chunks 25 g. 1 cup boiled chola 14 g. 1 cup thick dal 12 g. 1 glass milk 8 g. 100 g fish 18 g.');
+ card('Also','Drink water through the day. Cut back on soft drinks and fried snacks. Use a moderate amount of oil. You don’t need supplements.');
+}
+let ac,restTimer;
+function tone(f,t,len,vol,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function audio(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}
+function startRest(){audio();clearInterval(restTimer);const end=Date.now()+75000;const tick=()=>{const left=Math.ceil((end-Date.now())/1000);if(left>0)$('rest').textContent='Rest '+left+' s';else{clearInterval(restTimer);$('rest').textContent='Go! Start 75 s rest';tone(880,ac.currentTime,.6,.4,'sine')}};tick();restTimer=setInterval(tick,500)}
+$('rest').onclick=startRest;
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!edit&&tab==='Workout')draw()});
+setInterval(()=>{if(today()!==shown&&!edit)draw()},60000);
+let shown;
+let cloud='',headNote='';
+const ready=(async()=>{try{const db=await claude.use('db'),user=await claude.use('user'),assets=await claude.use('assets');if(!db||!user||!assets)return null;
+ const ref=db.doc('data/users/'+await user.id()+'/look'),snap=await ref.get();
+ if(snap.exists&&snap.data().head){cloud='/_blob/'+snap.data().head;setHead()}
+ return{ref,assets,empty:!snap.exists,progress:db.doc('data/users/'+await user.id()+'/progress')}}catch(e){return null}})();
+function setHead(){document.documentElement.style.setProperty('--pos',(S.pos??15)+'%');const u=cloud||S.head;document.documentElement.style.setProperty('--head',u?'url('+u+')':'')}
+async function keepHead(data){try{const c=await ready;if(!c)throw 0;let id='';
+ if(data){const bytes=Uint8Array.from(atob(data.split(',')[1]),x=>x.charCodeAt(0));id=(await c.assets.upload(new Blob([bytes],{type:'image/jpeg'}))).id}
+ await c.ref.set({head:id});headNote=data?'Header picture saved.':'Header picture removed.'}
+ catch(e){headNote='Header picture kept in this browser.'}if(tab==='Look')draw()}
+ready.then(c=>{if(c&&c.empty&&S.head)keepHead(S.head)});
+ready.then(async c=>{if(!c)return;try{const s=await c.progress.get();if(s.exists){const d=JSON.parse(s.data().data);S.done={...d.done,...S.done};if(!S.log.length)S.log=d.log||[]}pref=c.progress;save();if(!edit)draw()}catch(e){syncFail=true;draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
+function photo(file,key){if(!file)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height)),c=el('canvas',{width:img.width*k,height:img.height*k});c.getContext('2d').drawImage(img,0,0,c.width,c.height);S[key]=c.toDataURL('image/jpeg',.7);if(key==='head'){cloud='';headNote='Saving header picture…';keepHead(S.head)}up()};img.src=URL.createObjectURL(file)}
+function draw(){
+ if(S.head===undefined)S.head=S.photo||'';
+ setHead();
+ const a=$('ask');a.style.background=S.icon?'url('+S.icon+') center/cover':'';a.firstElementChild.style.visibility=S.icon?'hidden':'';document.documentElement.style.setProperty('--photo',S.photo?'url('+S.photo+')':'');
+ shown=today();
+ const act=new Set(Object.keys(S.done).filter(k=>S.done[k]).map(k=>k.slice(0,10))),d=new Date();let run=0;
+ if(!act.has(shown))d.setDate(d.getDate()-1);
+ while(act.has(d.toLocaleDateString('en-CA'))){run++;d.setDate(d.getDate()-1)}
+ $('streak').textContent=run?run+(run===1?' day':' days')+' in a row':'Tick one thing today to start your streak.';
+ const Q=['When you struggle to get out of bed in the morning, remind yourself: I am rising to do the work of a human being.','Waste no more time arguing about what a good person should be. Be one.','If it is not right, do not do it; if it is not true, do not say it.','Your mind takes on the character of your habitual thoughts, for the soul is coloured by them.','The best revenge is to be unlike the person who wronged you.','Look within. Inside you is a spring of goodness, ready to flow as long as you keep digging.','Do not live as though you had ten thousand years ahead of you.'];
+ $('quote').textContent='“'+Q[Math.floor(Date.parse(shown)/864e5)%Q.length]+'” Marcus Aurelius, Meditations (modern wording)';
+ const s=document.documentElement.style;
+ s.setProperty('--acc',S.acc);s.setProperty('--font',S.font);s.setProperty('--zoom',S.zoom);s.setProperty('--r',S.r);
+ if(S.theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=S.theme;
+ $('title').textContent=S.name;
+ $('nav').replaceChildren(...['Workout','Food','Progress','Look'].map(t=>btn(t,()=>{tab=t;draw()},t===tab)));
+ const v=$('view');v.replaceChildren();
+ ({Food:food,Workout:workout,Progress:progress,Look:look})[tab](v);
+ if(syncFail)v.append(el('p',{textContent:'Could not save to your account. Today’s ticks are only in this browser.'}));
+ if(!saved&&!pref)v.append(el('p',{textContent:'This browser is blocking saving, so changes will be lost when you close the page.'}));
+}
+let sx=null,sy;
+document.addEventListener('touchstart',e=>{sx=e.touches.length===1&&!e.target.closest('input,select,audio,#chat')?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const T=['Workout','Food','Progress','Look'],i=T.indexOf(tab)+(dx<0?1:-1);if(T[i]){tab=T[i];draw();scrollTo(0,0)}});
+const hist=[];let busy=false;
+const RULES='You are a fitness coach in a small workout app. The user is 19, about 194 cm and 85 kg, trains at home with no equipment, does not want runs or jogs, lives with a Bangladeshi food budget and wants cheap foods. No injuries have been reported. Be honest, brief and plain. Never advise skipping meals or extreme diets; for chest pain, fainting or injury say to see a doctor. You cannot change the app.';
+function say(t){const p=el('p',{textContent:t});$('msgs').append(p);p.scrollIntoView();return p}
+async function send(){const text=$('q').value.trim();if(!text||busy)return;busy=true;$('q').value='';say('You: '+text);const out=say('Thinking…');
+ try{const sample=await claude.use('sample');if(!sample)throw 0;
+  const msgs=[...hist.slice(-8),{role:'user',content:text}];msgs[0]={role:msgs[0].role,content:RULES+'\n\n'+msgs[0].content};
+  const r=await sample(msgs,{cache:false,onText:x=>out.textContent=x.text});out.textContent=r.text;hist.push({role:'user',content:text},{role:'assistant',content:r.text})}
+ catch(e){out.textContent='Claude could not answer here. Try again in a moment.';$('q').value=text}
+ busy=false}
+$('big').onclick=()=>{$('big').textContent=$('chat').classList.toggle('max')?'Minimize':'Maximize'};$('ask').onclick=()=>{$('chat').hidden=false};$('shut').onclick=()=>{$('chat').hidden=true};$('send').onclick=send;$('q').onkeydown=e=>{if(e.key==='Enter')send()};
+draw();
+</script>
+<style>#ask,#chat{display:none!important}#sp{margin:.6rem 1rem;background:var(--card);border:1px solid var(--line);padding:.7rem}#sp img{width:4rem;height:4rem}</style>
+<script>
+(()=>{const box=document.createElement('div');box.id='sp';document.getElementById('view').before(box);
+const uri=location.origin+location.pathname,get=k=>localStorage.getItem(k),set=(k,v)=>localStorage.setItem(k,v);
+box.innerHTML='<div class="row"><img id="art" alt="" hidden><span id="song">Spotify not connected</span></div><div class="row"><button id="prev">Previous</button><button id="pp">Play / Pause</button><button id="next">Skip</button></div><div class="row"><input id="cid" type="text" placeholder="Spotify Client ID"><button id="con">Connect</button></div><small>Redirect URI: '+uri+'</small>';
+const q=id=>box.querySelector('#'+id);q('cid').value=get('cid')||'';let playing=false;
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+async function token(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get('cid'),...p})});const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.error);set('at',d.access_token);set('exp',Date.now()+d.expires_in*1000-60000);if(d.refresh_token)set('rt',d.refresh_token)}
+async function api(path,method='GET'){if(Date.now()>+get('exp'))await token({grant_type:'refresh_token',refresh_token:get('rt')});return fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+get('at')}})}
+async function show(){if(!get('rt')||document.hidden)return;try{const r=await api('/currently-playing');if(r.status===204){q('song').textContent='Nothing playing. Start a song in Spotify.';return}if(!r.ok)throw new Error('Spotify error '+r.status);const d=await r.json(),t=d.item;playing=d.is_playing;if(!t)return;q('song').textContent=t.name+' · '+(t.artists||[]).map(a=>a.name).join(', ');const i=t.album&&t.album.images[0];q('art').hidden=!i;if(i)q('art').src=i.url}catch(e){q('song').textContent=e.message}}
+async function act(path,method){if(!get('rt'))return;try{const r=await api(path,method);if(!r.ok)q('song').textContent='Spotify refused ('+r.status+'). Open Spotify, play a song, then try again.';else setTimeout(show,700)}catch(e){q('song').textContent=e.message}}
+q('prev').onclick=()=>act('/previous','POST');q('next').onclick=()=>act('/next','POST');q('pp').onclick=()=>act(playing?'/pause':'/play','PUT');
+q('con').onclick=async()=>{const id=q('cid').value.trim();if(!id)return;set('cid',id);const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));set('ver',v);set('st',st);
+const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:uri,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c,state:st})};
+(async()=>{const u=new URLSearchParams(location.search);if(u.get('code')&&u.get('state')===get('st')){try{await token({grant_type:'authorization_code',code:u.get('code'),redirect_uri:uri,code_verifier:get('ver')})}catch(e){q('song').textContent=e.message}history.replaceState(null,'',uri)}show();setInterval(show,5000)})();
+})();
+</script>
+</body>
+</html>
