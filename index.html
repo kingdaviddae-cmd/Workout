@@ -231,5 +231,12 @@ const label=()=>b.textContent=S.theme==='dark'?'Blue mode':'Dark mode';label();d
 #sp .ctl{display:flex;justify-content:center;gap:2.5rem}
 #sp #prev,#sp #pp,#sp #next{background:none;border:0;color:#fff;padding:.4rem}
 </style>
+<style>
+#sp .row:has(#con[hidden]){display:none}
+#sp{padding:1rem 1rem .5rem!important}
+#sp .top{grid-template-columns:6.5rem 1fr;gap:1rem}
+#sp .top #art{width:6.5rem!important;height:6.5rem!important;border-radius:10px}
+#sp .time{margin:.8rem 0 .3rem}
+</style>
 </body>
 </html>
