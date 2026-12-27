@@ -188,12 +188,19 @@ draw();
 <script>
 (()=>{const box=document.createElement('div');box.id='sp';document.getElementById('view').before(box);
 const uri=location.origin+location.pathname,get=k=>localStorage.getItem(k),set=(k,v)=>localStorage.setItem(k,v);
-box.innerHTML='<div class="row"><img id="art" alt="" hidden><span id="song">Spotify not connected</span></div><div class="row"><button id="prev">Previous</button><button id="pp">Play / Pause</button><button id="next">Skip</button></div><div class="row"><input id="cid" type="text" placeholder="Spotify Client ID"><button id="con">Connect</button></div>';
-const q=id=>box.querySelector('#'+id);set('cid','e76e5baa727f4514a741f25c6e57f3c8');q('cid').value=get('cid');q('cid').hidden=true;let playing=false;
+box.innerHTML='<div class="top"><img id="art" alt="" hidden><div><div id="song">Spotify not connected</div><div id="who"></div></div></div><div class="time"><span id="el">0:00</span><progress id="bar" max="1" value="0"></progress><span id="left">-0:00</span></div><div class="ctl"><button id="prev" aria-label="Previous"></button><button id="pp" aria-label="Play"></button><button id="next" aria-label="Skip"></button></div><div class="row"><input id="cid" type="text" placeholder="Spotify Client ID"><button id="con">Connect</button></div>';
+const q=id=>box.querySelector('#'+id);set('cid','e76e5baa727f4514a741f25c6e57f3c8');q('cid').value=get('cid');q('cid').hidden=true;let playing=false,pos=0,dur=0,at=0;
+const icon=d=>'<svg width="40" height="30" viewBox="0 0 40 30" fill="currentColor" aria-hidden="true"><path d="'+d+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+q('prev').innerHTML=icon('M20 4 4 15l16 11zM37 4 21 15l16 11z');q('next').innerHTML=icon('M3 4l16 11L3 26zM20 4l16 11-16 11z');
+const mmss=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+let shownState;
+function paint(){const now=Math.min(dur,pos+(playing?Date.now()-at:0));q('el').textContent=mmss(now);q('left').textContent='-'+mmss(dur-now);q('bar').value=dur?now/dur:0;
+ if(shownState!==playing){shownState=playing;q('pp').innerHTML=icon(playing?'M11 3h5v24h-5zM24 3h5v24h-5z':'M11 3l22 12-22 12z');q('pp').setAttribute('aria-label',playing?'Pause':'Play')}}
+paint();setInterval(paint,1000);
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 async function token(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get('cid'),...p})});const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.error);set('at',d.access_token);set('exp',Date.now()+d.expires_in*1000-60000);if(d.refresh_token)set('rt',d.refresh_token)}
 async function api(path,method='GET'){if(Date.now()>+get('exp'))await token({grant_type:'refresh_token',refresh_token:get('rt')});return fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+get('at')}})}
-async function show(){q('con').hidden=!!get('rt');if(!get('rt')||document.hidden)return;try{const r=await api('/currently-playing');if(r.status===204){q('song').textContent='Nothing playing. Start a song in Spotify.';return}if(!r.ok)throw new Error('Spotify error '+r.status);const d=await r.json(),t=d.item;playing=d.is_playing;if(!t)return;q('song').textContent=t.name+' · '+(t.artists||[]).map(a=>a.name).join(', ');const i=t.album&&t.album.images[0];q('art').hidden=!i;if(i)q('art').src=i.url}catch(e){q('song').textContent=e.message;q('con').hidden=false}}
+async function show(){q('con').hidden=!!get('rt');if(!get('rt')||document.hidden)return;try{const r=await api('/currently-playing');if(r.status===204){q('song').textContent='Nothing playing. Start a song in Spotify.';q('who').textContent='';playing=false;pos=dur=0;paint();return}if(!r.ok)throw new Error('Spotify error '+r.status);const d=await r.json(),t=d.item;playing=d.is_playing;if(!t)return;q('song').textContent=t.name;q('who').textContent=(t.artists||[]).map(a=>a.name).join(', ');pos=d.progress_ms||0;dur=t.duration_ms||0;at=Date.now();paint();const i=t.album&&t.album.images[0];q('art').hidden=!i;if(i)q('art').src=i.url}catch(e){q('song').textContent=e.message;q('con').hidden=false}}
 async function act(path,method){if(!get('rt'))return;try{const r=await api(path,method);if(!r.ok)q('song').textContent='Spotify refused ('+r.status+'). Open Spotify, play a song, then try again.';else setTimeout(show,700)}catch(e){q('song').textContent=e.message}}
 q('prev').onclick=()=>act('/previous','POST');q('next').onclick=()=>act('/next','POST');q('pp').onclick=()=>act(playing?'/pause':'/play','PUT');
 q('con').onclick=async()=>{const id=q('cid').value.trim();if(!id)return;set('cid',id);const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));set('ver',v);set('st',st);
@@ -212,5 +219,17 @@ const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));l
 (()=>{const b=btn('',()=>{S.theme=S.theme==='dark'?'light':'dark';up();label()});
 const label=()=>b.textContent=S.theme==='dark'?'Blue mode':'Dark mode';label();document.getElementById('rest').after(b)})();
 </script>
+<style>
+#sp{background:#1f201f!important;border-radius:26px!important;padding:1rem!important}
+#sp .top{display:grid;grid-template-columns:3rem 1fr 3rem;align-items:center;gap:.5rem;text-align:center}
+#sp .top>div{grid-column:2;min-width:0}
+#sp #art{grid-column:1;grid-row:1;width:3rem!important;height:3rem!important}
+#song{font-size:1.15rem;font-weight:600}#who{color:#9a9a9e}
+#sp .time{display:flex;align-items:center;gap:.6rem;font-size:.85rem;color:#9a9a9e;margin:.8rem 0}
+#bar{flex:1;min-width:0;height:.45rem;appearance:none;-webkit-appearance:none;border:0;border-radius:9px;overflow:hidden;background:#454645}
+#bar::-webkit-progress-bar{background:#454645}#bar::-webkit-progress-value{background:#1db954}#bar::-moz-progress-bar{background:#1db954}
+#sp .ctl{display:flex;justify-content:center;gap:2.5rem}
+#sp #prev,#sp #pp,#sp #next{background:none;border:0;color:#fff;padding:.4rem}
+</style>
 </body>
 </html>
