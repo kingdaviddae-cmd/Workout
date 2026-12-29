@@ -200,11 +200,16 @@ paint();setInterval(paint,1000);
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 async function token(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get('cid'),...p})});const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.error);set('at',d.access_token);set('exp',Date.now()+d.expires_in*1000-60000);if(d.refresh_token)set('rt',d.refresh_token)}
 async function api(path,method='GET'){if(Date.now()>+get('exp'))await token({grant_type:'refresh_token',refresh_token:get('rt')});return fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+get('at')}})}
-async function show(){q('con').hidden=!!get('rt');if(!get('rt')||document.hidden)return;try{const r=await api('/currently-playing');if(r.status===204){q('song').textContent='Nothing playing. Start a song in Spotify.';q('who').textContent='';playing=false;pos=dur=0;paint();return}if(!r.ok)throw new Error('Spotify error '+r.status);const d=await r.json(),t=d.item;playing=d.is_playing;if(!t)return;q('song').textContent=t.name;q('who').textContent=(t.artists||[]).map(a=>a.name).join(', ');pos=d.progress_ms||0;dur=t.duration_ms||0;at=Date.now();paint();const i=t.album&&t.album.images[0];q('art').hidden=!i;if(i)q('art').src=i.url}catch(e){q('song').textContent=e.message;q('con').hidden=false}}
+function showLast(t){if(!t)return false;playing=false;pos=dur=0;q('song').textContent=t.name;q('who').textContent='Last played · '+t.who;q('art').hidden=!t.img;if(t.img)q('art').src=t.img;paint();return true}
+const slim=t=>({name:t.name,who:(t.artists||[]).map(a=>a.name).join(', '),img:t.album&&t.album.images[0]?t.album.images[0].url:''});
+async function lastPlayed(){const r=await api('/recently-played?limit=1');if(r.ok){const d=await r.json();if(d.items&&d.items[0]){showLast(slim(d.items[0].track));return}}
+ const kept=JSON.parse(get('last')||'null');if(!showLast(kept)){q('song').textContent='Tap Connect to show your last song';q('who').textContent=''}if(r.status===401||r.status===403)q('con').hidden=false}
+showLast(JSON.parse(get('last')||'null'));
+async function show(){q('con').hidden=!!get('rt');if(!get('rt')||document.hidden)return;try{const r=await api('/currently-playing');if(r.status===204){await lastPlayed();return}if(!r.ok)throw new Error('Spotify error '+r.status);const d=await r.json(),t=d.item;playing=d.is_playing;if(!t)return;set('last',JSON.stringify(slim(t)));q('song').textContent=t.name;q('who').textContent=(t.artists||[]).map(a=>a.name).join(', ');pos=d.progress_ms||0;dur=t.duration_ms||0;at=Date.now();paint();const i=t.album&&t.album.images[0];q('art').hidden=!i;if(i)q('art').src=i.url}catch(e){q('song').textContent=e.message;q('con').hidden=false}}
 async function act(path,method){if(!get('rt'))return;try{const r=await api(path,method);if(!r.ok)q('song').textContent='Spotify refused ('+r.status+'). Open Spotify, play a song, then try again.';else setTimeout(show,700)}catch(e){q('song').textContent=e.message}}
 q('prev').onclick=()=>act('/previous','POST');q('next').onclick=()=>act('/next','POST');q('pp').onclick=()=>act(playing?'/pause':'/play','PUT');
 q('con').onclick=async()=>{const id=q('cid').value.trim();if(!id)return;set('cid',id);const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));set('ver',v);set('st',st);
-const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:uri,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c,state:st})};
+const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:uri,scope:'user-read-recently-played user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c,state:st})};
 (async()=>{const u=new URLSearchParams(location.search);if(u.get('code')&&u.get('state')===get('st')){try{await token({grant_type:'authorization_code',code:u.get('code'),redirect_uri:uri,code_verifier:get('ver')})}catch(e){q('song').textContent=e.message}history.replaceState(null,'',uri)}show();setInterval(show,5000)})();
 })();
 </script>
@@ -237,6 +242,18 @@ const label=()=>b.textContent=S.theme==='dark'?'Blue mode':'Dark mode';label();d
 #sp .top{grid-template-columns:6.5rem 1fr;gap:1rem}
 #sp .top #art{width:6.5rem!important;height:6.5rem!important;border-radius:10px}
 #sp .time{margin:.8rem 0 .3rem}
+</style>
+<style>
+#sp .top{display:flex;flex-direction:column;gap:.8rem}
+#sp .top #art{width:100%!important;height:auto!important;max-width:19rem;aspect-ratio:1;object-fit:cover;border-radius:12px}
+#sp{margin:1rem!important}
+header{height:17rem!important}
+#quote{background:none!important;color:var(--ink)!important;border-left:3px solid var(--acc);margin:1.2rem 1rem!important;padding:0 0 0 .8rem!important;font-size:.95rem!important}
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--card);border-radius:12px;padding:.25rem}
+#nav button{border:0;border-radius:9px;background:none;padding:.55rem 0}
+#nav button.on{background:var(--acc)}
+button{border-radius:12px}
+.item{box-shadow:none!important;backdrop-filter:none!important;border-radius:12px!important;border:1px solid var(--line)!important}
 </style>
 </body>
 </html>
