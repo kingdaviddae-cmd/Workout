@@ -51,7 +51,7 @@ input[type=file],audio{max-width:100%}
 </style>
 </head>
 <body>
-<main><header><h1 id="title"></h1></header><p id="quote" style="font-style:italic"></p><p id="streak" style="font-weight:600"></p><nav id="nav"></nav><div class="row"><button type="button" id="rest">Start 75 s rest</button></div><div id="view"></div></main>
+<main><header><h1 id="title"></h1></header><p id="quote" style="font-style:italic"></p><p id="streak" style="font-weight:600"></p><div id="week"></div><small style="display:block;margin:0 1rem">Missed a tick? Tap that day to mark it done.</small><nav id="nav"></nav><div class="row"><button type="button" id="rest">Start 75 s rest</button></div><div id="view"></div></main>
 <button type="button" id="ask" aria-label="Ask Claude"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" stroke-width="2.6"/></svg></button>
 <div id="chat" hidden><div class="row"><b style="flex:1">Claude coach</b><button type="button" id="big">Maximize</button><button type="button" id="shut">Close</button></div><div id="msgs"><p>Ask me about your training or food. I can’t change the app from here.</p></div><div class="row"><input id="q" type="text" placeholder="Type a question" aria-label="Your question"><button type="button" id="send">Send</button></div></div>
 <script>
@@ -82,6 +82,7 @@ function workout(v){
  v.append(el('div',{className:'row'},...Object.keys(S.plan).map(d=>btn(d,()=>{day=d;draw()},d===day))));
  if(!edit){let all=0,got=0;S.plan[day].forEach(x=>{const n=Math.min(parseInt(x[1])||1,10);all+=n;got+=Math.min(S.done[today()+day+x[0]]||0,n)});
   v.append(el('progress',{max:all||1,value:got,style:'width:100%;height:1.2rem;accent-color:var(--acc)'}),el('p',{textContent:all&&got===all?'Session complete. Well done.':got+' of '+all+' sets done today'}))}
+ if(WEEK[new Date().getDay()]==='Rest')v.append(el('p',{textContent:'Today is a rest day. Recover, stretch lightly and sleep well.'}));
  S.plan[day].forEach((x,i)=>{
   const c=el('div',{className:'item'});
   if(edit){['Exercise','Sets × reps','Tip'].forEach((t,j)=>c.append(field(t,x[j],val=>{x[j]=val;save()})));c.append(btn('Remove',()=>{S.plan[day].splice(i,1);up()}))}
@@ -149,15 +150,28 @@ ready.then(c=>{if(c&&c.empty&&S.head)keepHead(S.head)});
 ready.then(async c=>{if(!c)return;try{const s=await c.progress.get();if(s.exists){const d=JSON.parse(s.data().data);S.done={...d.done,...S.done};if(!S.log.length)S.log=d.log||[]}pref=c.progress;save();if(!edit)draw()}catch(e){syncFail=true;draw()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 function photo(file,key){if(!file)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height)),c=el('canvas',{width:img.width*k,height:img.height*k});c.getContext('2d').drawImage(img,0,0,c.width,c.height);S[key]=c.toDataURL('image/jpeg',.7);if(key==='head'){cloud='';headNote='Saving header picture…';keepHead(S.head)}up()};img.src=URL.createObjectURL(file)}
+const WEEK=['Strength A','Strength B','Strength A','Rest','Strength B','Strength A','Mobility'];
+const iso=d=>d.toLocaleDateString('en-CA');
+day=WEEK[new Date().getDay()]==='Rest'?day:WEEK[new Date().getDay()];
+function streakView(){
+ const act=new Set(Object.keys(S.done).filter(k=>S.done[k]).map(k=>k.slice(0,10)));
+ let run=0,best=0,now=0,open=true;const d=new Date();
+ for(let i=0;i<730;i++){if(act.has(iso(d))){run++;best=Math.max(best,run)}else if(i&&WEEK[d.getDay()]!=='Rest'){if(open){now=run;open=false}run=0}d.setDate(d.getDate()-1)}
+ if(open)now=run;
+ const rest=WEEK[new Date().getDay()]==='Rest';
+ $('streak').textContent='Streak: '+now+(now===1?' day':' days')+' · Best: '+best+(rest?'. Rest day, your streak is safe.':act.has(shown)?'. Today is done.':'. Tick a set to add today.');
+ const t=new Date();t.setDate(t.getDate()-(t.getDay()+6)%7);
+ $('week').replaceChildren(...Array.from({length:7},()=>{const date=iso(t),plan=WEEK[t.getDay()],name=t.toLocaleDateString('en-US',{weekday:'short'}),done=act.has(date);
+  const b=btn('',()=>{if(date>shown)return;const k=date+'manual';if(S.done[k])S.done[k]=0;else if(!done)S.done[k]=1;up()},done);
+  b.append(el('b',{textContent:name}),el('span',{textContent:done?'✓':plan==='Rest'?'Rest':plan.startsWith('Strength')?plan.slice(-1):'Mob'}));
+  if(date===shown)b.classList.add('today');t.setDate(t.getDate()+1);return b}));
+}
 function draw(){
  if(S.head===undefined)S.head=S.photo||'';
  setHead();
  const a=$('ask');a.style.background=S.icon?'url('+S.icon+') center/cover':'';a.firstElementChild.style.visibility=S.icon?'hidden':'';document.documentElement.style.setProperty('--photo',S.photo?'url('+S.photo+')':'');
  shown=today();
- const act=new Set(Object.keys(S.done).filter(k=>S.done[k]).map(k=>k.slice(0,10))),d=new Date();let run=0;
- if(!act.has(shown))d.setDate(d.getDate()-1);
- while(act.has(d.toLocaleDateString('en-CA'))){run++;d.setDate(d.getDate()-1)}
- $('streak').textContent=run?run+(run===1?' day':' days')+' in a row':'Tick one thing today to start your streak.';
+ streakView();
  const Q=['When you struggle to get out of bed in the morning, remind yourself: I am rising to do the work of a human being.','Waste no more time arguing about what a good person should be. Be one.','If it is not right, do not do it; if it is not true, do not say it.','Your mind takes on the character of your habitual thoughts, for the soul is coloured by them.','The best revenge is to be unlike the person who wronged you.','Look within. Inside you is a spring of goodness, ready to flow as long as you keep digging.','Do not live as though you had ten thousand years ahead of you.'];
  $('quote').textContent='“'+Q[Math.floor(Date.parse(shown)/864e5)%Q.length]+'” Marcus Aurelius, Meditations (modern wording)';
  const s=document.documentElement.style;
@@ -266,5 +280,8 @@ async function setVideo(file){showVideo(file);try{const t=(await vdb).transactio
 vdb.then(db=>{const r=db.transaction('v').objectStore('v').get('head');r.onsuccess=()=>r.result&&showVideo(r.result)}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.querySelector('header video')?.play().catch(()=>{})});
 </script>
+<style>#week{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;margin:.6rem 1rem!important}
+#week button{display:flex;flex-direction:column;align-items:center;padding:.4rem 0;font-size:.8rem;min-width:0}
+#week button.today{outline:2px solid var(--ink);outline-offset:-2px}</style>
 </body>
 </html>
