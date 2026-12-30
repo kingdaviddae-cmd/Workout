@@ -102,6 +102,7 @@ function progress(v){
 function look(v){
  const pos=el('input',{type:'range',min:0,max:100,value:S.pos??15,style:'width:100%',oninput:()=>{S.pos=+pos.value;setHead();save()}});
  v.append(el('label',{},'Header picture position (left shows the top, right shows the bottom)',pos));
+ {const vp=el('input',{type:'file',accept:'video/*',onchange:()=>vp.files[0]&&setVideo(vp.files[0])});v.append(el('label',{},'Header video (plays without sound)',vp),btn('Remove header video',()=>setVideo(null)))}
  if(headNote)v.append(el('p',{textContent:headNote}));
  for(const[key,label]of[['head','Header picture'],['photo','Background picture'],['icon','Ask button picture']]){const pic=el('input',{type:'file',accept:'image/*',onchange:()=>photo(pic.files[0],key)});
  v.append(el('label',{},label,pic),btn('Remove '+label.toLowerCase(),()=>{S[key]='';if(key==='head'){cloud='';keepHead('')}up()}))}
@@ -255,5 +256,15 @@ header{height:17rem!important}
 button{border-radius:12px}
 .item{box-shadow:none!important;backdrop-filter:none!important;border-radius:12px!important;border:1px solid var(--line)!important}
 </style>
+<style>header{position:relative;overflow:hidden}header video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}header h1{position:relative;z-index:1;text-shadow:0 2px 12px #000a}</style>
+<script>
+let vurl='';
+const vdb=new Promise((ok,no)=>{const r=indexedDB.open('header-video',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function showVideo(blob){const head=document.querySelector('header');head.querySelector('video')?.remove();if(vurl)URL.revokeObjectURL(vurl);vurl='';if(!blob)return;
+ vurl=URL.createObjectURL(blob);const m=document.createElement('video');m.muted=true;m.defaultMuted=true;m.loop=true;m.autoplay=true;m.playsInline=true;m.src=vurl;head.prepend(m);m.play().catch(()=>{})}
+async function setVideo(file){showVideo(file);try{const t=(await vdb).transaction('v','readwrite');file?t.objectStore('v').put(file,'head'):t.objectStore('v').delete('head');t.onabort=()=>alert('The video is too large to keep on this phone.')}catch(e){alert('This browser could not save the video.')}}
+vdb.then(db=>{const r=db.transaction('v').objectStore('v').get('head');r.onsuccess=()=>r.result&&showVideo(r.result)}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.querySelector('header video')?.play().catch(()=>{})});
+</script>
 </body>
 </html>
