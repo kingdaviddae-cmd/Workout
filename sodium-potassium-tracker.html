@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sodium and potassium tracker</title>
+<meta name="claude:search" content="A daily sodium and potassium tracker. Tap foods to log them, see totals against 2,000 mg sodium and 4,500 mg potassium, and the ratio between them. Includes common Bangladeshi foods.">
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#14261d;--mute:#53685c;--line:#cddbd2;--k:#177245;--na:#b83a54;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a15;--card:#18271f;--ink:#e6f1ea;--mute:#9db3a6;--line:#30443a;--k:#55c98c;--na:#f07c93;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a15;--card:#18271f;--ink:#e6f1ea;--mute:#9db3a6;--line:#30443a;--k:#55c98c;--na:#f07c93;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}h1{font-size:1.3rem;margin:0 0 12px}h2{font-size:1rem;margin:20px 0 8px}
+#ratio{font-size:2.4rem;font-weight:700}.mute{color:var(--mute);font-size:.88rem}
+.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0;width:100%}
+button{text-align:left;cursor:pointer}small{display:block;color:var(--mute)}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}li button{width:auto;padding:4px 10px}ul{list-style:none;padding:0;margin:0}
+</style></head><body><main>
+<h1>Today’s sodium and potassium</h1>
+<div id="ratio"></div><p id="msg" class="mute"></p>
+<div id="natx"></div><div class="bar"><i id="nab" style="background:var(--na)"></i></div>
+<div id="ktx"></div><div class="bar"><i id="kb" style="background:var(--k)"></i></div>
+<h2>Tap what you ate</h2><div class="grid" id="foods"></div>
+<h2>Add another food</h2>
+<div class="grid"><input id="n" placeholder="Food name" aria-label="Food name"><span></span><input id="s" type="number" min="0" placeholder="Sodium mg" aria-label="Sodium mg"><input id="p" type="number" min="0" placeholder="Potassium mg" aria-label="Potassium mg"><button id="add">Add to today</button></div>
+<h2>Logged today</h2><ul id="log"></ul>
+<p class="mute">Values are estimates for unsalted food. Log the salt you add separately. Packaged food varies, so use its label.</p>
+</main><script>
+const F=[["Cooked dal, 1 cup",5,700],["Palong shak, 1 cup",125,800],["Potato with skin, 1",15,750],["Sweet potato, 1",45,500],["Banana, 1",1,400],["Coconut water, 1 cup",250,500],["Doi, plain, 1 cup",120,450],["Milk, 1 cup",105,370],["Egg, 1",70,70],["Chicken, 100 g",75,250],["Fish, 100 g",60,350],["Cooked rice, 1 cup",2,55],["Tomato, 1",6,290],["Salt, ¼ tsp",580,0]];
+const $=i=>document.getElementById(i),d=new Date(),key="nak-"+d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+let L=[];try{L=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
+function draw(){try{localStorage.setItem(key,JSON.stringify(L))}catch(e){}
+let s=0,k=0;L.forEach(x=>{s+=x[1];k+=x[2]});
+$("ratio").textContent=s?"1 : "+(k/s).toFixed(1):"1 : –";
+$("msg").textContent=!L.length?"Log your first food. Aim for 1 : 2 or higher.":s>2000?"Sodium is over 2,000 mg today.":k>=2*s?"Ratio is on target.":"Below 1 : 2. Choose less salt or more potassium foods.";
+$("natx").textContent="Sodium "+s+" of 2,000 mg limit";$("ktx").textContent="Potassium "+k+" of 4,500 mg goal";
+$("nab").style.width=Math.min(100,s/20)+"%";$("kb").style.width=Math.min(100,k/45)+"%";
+$("log").replaceChildren(...L.map((x,i)=>{const l=document.createElement("li"),t=document.createElement("span"),b=document.createElement("button");t.textContent=x[0];b.textContent="Remove";b.onclick=()=>{L.splice(i,1);draw()};l.append(t,b);return l}))}
+F.forEach(f=>{const b=document.createElement("button");b.innerHTML=f[0]+"<small>Na "+f[1]+", K "+f[2]+"</small>";b.onclick=()=>{L.push(f);draw()};$("foods").append(b)});
+$("add").onclick=()=>{const s=Math.max(0,+$("s").value||0),p=Math.max(0,+$("p").value||0);if(!s&&!p)return;L.push([$("n").value.trim()||"Other food",s,p]);["n","s","p"].forEach(i=>$(i).value="");draw()};
+draw();
+</script></body></html>
